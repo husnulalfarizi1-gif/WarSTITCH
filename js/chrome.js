@@ -91,8 +91,53 @@
 
   <div class="toast" id="toast"></div>`;
 
-  /* Foto ditampilkan utuh dengan object-fit: contain; tanpa latar blur. */
+  /* Latar polos diambil sebagai warna netral lembut dari foto itu sendiri.
+     Bukan blur, bukan gambar lain — hanya solid color agar ruang kosong
+     di sekitar foto contain terasa disengaja dan tetap elegan. */
+  const matFrames = '.product-media,.family-card-media,.gallery-item-media,.gallery-main,.gallery-thumb,.search-result';
+
+  function applyPhotoMat(root) {
+    (root || document).querySelectorAll(matFrames).forEach(frame => {
+      const img = frame.querySelector('img');
+      if (!img || img.dataset.matReady) return;
+
+      const paint = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 10;
+          canvas.height = 10;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          ctx.drawImage(img, 0, 0, 10, 10);
+          const data = ctx.getImageData(0, 0, 10, 10).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let y = 0; y < 10; y++) {
+            for (let x = 0; x < 10; x++) {
+              if (x > 1 && x < 8 && y > 1 && y < 8) continue;
+              const k = (y * 10 + x) * 4;
+              r += data[k]; g += data[k + 1]; b += data[k + 2]; n++;
+            }
+          }
+          r /= n; g /= n; b /= n;
+          const lum = .299 * r + .587 * g + .114 * b;
+          const channels = [r, g, b];
+          const neutral = [247, 246, 243];
+          const mat = neutral.map((base, i) => Math.max(0, Math.min(255,
+            Math.round(base + (channels[i] - lum) * .12))));
+          frame.style.setProperty('--mat', `rgb(${mat.join(',')})`);
+          img.dataset.matReady = '1';
+        } catch (e) {
+          img.dataset.matReady = 'skip';
+        }
+      };
+
+      if (img.complete && img.naturalWidth) paint();
+      else img.addEventListener('load', paint, { once: true });
+    });
+  }
+
   window.IWS = window.IWS || {};
+  window.IWS.applyPhotoMat = applyPhotoMat;
 
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.getElementById('site-header');
@@ -112,5 +157,12 @@
     document.querySelectorAll('[data-iws-ig-link]').forEach(a => { a.href = IWS.instagram; });
     document.querySelectorAll('[data-iws-email-link]').forEach(a => { a.href = 'mailto:' + IWS.email; });
 
+    applyPhotoMat(document);
+    new MutationObserver(mutations => {
+      mutations.forEach(m => {
+        if (m.type === 'attributes' && m.target.tagName === 'IMG') delete m.target.dataset.matReady;
+      });
+      requestAnimationFrame(() => applyPhotoMat(document));
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   });
 })();
