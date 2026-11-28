@@ -227,7 +227,16 @@
     if (t.closest('#search-close') || t.closest('#lightbox-close') || t === $('#lightbox')) {
       closeAll();
     }
-    if (t.closest('.hamburger')) $('.mobile-menu').classList.toggle('open');
+    const burger = t.closest('.hamburger');
+    if (burger) {
+      const menu = $('.mobile-menu');
+      menu.classList.toggle('open');
+      burger.setAttribute('aria-expanded', menu.classList.contains('open') ? 'true' : 'false');
+    }
+    if (t.closest('.mobile-menu a')) {
+      $('.mobile-menu').classList.remove('open');
+      $('.hamburger')?.setAttribute('aria-expanded', 'false');
+    }
 
     const swatch = t.closest('.swatch');
     if (swatch) {
@@ -253,6 +262,10 @@
     if (!page) return;
     $$(`.nav-links a[data-nav="${page}"], .mobile-menu a[data-nav="${page}"]`).forEach(a => a.classList.add('active'));
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAll();
+  });
 
   document.addEventListener('DOMContentLoaded', () => {
     initActiveNav();

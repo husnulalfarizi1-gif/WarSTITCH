@@ -24,7 +24,7 @@
       </nav>
       <div class="nav-actions">
         <button class="icon-btn" id="search-open" aria-label="Cari produk">${iconSearch}</button>
-        <button class="hamburger" aria-label="Buka menu"><span></span><span></span><span></span></button>
+        <button class="hamburger" aria-label="Buka menu" aria-expanded="false"><span></span><span></span><span></span></button>
       </div>
     </div>
     <nav class="mobile-menu" aria-label="Menu seluler">
