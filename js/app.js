@@ -24,13 +24,6 @@
     document.body.style.overflow = '';
   }
 
-  /* ---------- Opsi tampil ---------- */
-  function swatchHTML(colors) {
-    return colors.map((c, i) => {
-      const col = IWS.colors[c] || { name: c, hex: '#ccc' };
-      return `<button type="button" class="swatch ${i === 0 ? 'active' : ''}" data-color="${c}" title="${col.name}" aria-label="${col.name}" style="background:${col.hex}"></button>`;
-    }).join('');
-  }
   /* ---------- Kartu produk ---------- */
   function productCard(p) {
     return `
@@ -43,8 +36,6 @@
         <div class="product-cat">${p.category}</div>
         <h3 class="product-name">${p.name}</h3>
         ${p.short ? `<p class="product-desc">${p.short}</p>` : ''}
-        <div class="option-label">Pilihan Warna</div>
-        <div class="swatches">${swatchHTML(p.colors)}</div>
         <div class="product-actions">
           <a class="btn btn-outline btn-sm" href="produk.html#id=${p.id}">Lihat Detail</a>
         </div>
@@ -93,11 +84,6 @@
         </div>
         <p class="product-desc">${p.description}</p>
         <ul class="includes">${p.includes.map(i => `<li>${i}</li>`).join('')}</ul>
-        <div>
-          <div class="option-label">Pilihan Warna</div>
-          <div class="swatches">${swatchHTML(p.colors)}</div>
-          <div class="color-note">${p.colors.map(c => IWS.colors[c]?.name).filter(Boolean).join(' · ')}</div>
-        </div>
         <div class="family-actions">
           <a class="btn btn-primary btn-sm" href="produk.html#id=${p.id}">Lihat Koleksi</a>
         </div>
@@ -134,12 +120,6 @@
           <h1>${p.name}</h1>
           <p class="detail-desc">${p.description}</p>
           ${p.note ? `<p class="muted" style="font-size:12px">${p.note}</p>` : ''}
-
-          <div class="detail-block">
-            <div class="option-label">Pilihan Warna</div>
-            <div class="swatches">${swatchHTML(p.colors)}</div>
-            <div class="color-note">${p.colors.map(c => IWS.colors[c]?.name).filter(Boolean).join(' · ')}</div>
-          </div>
         </div>
       </div>`;
 
@@ -238,12 +218,6 @@
       $('.hamburger')?.setAttribute('aria-expanded', 'false');
     }
 
-    const swatch = t.closest('.swatch');
-    if (swatch) {
-      e.preventDefault();
-      $$('.swatch', swatch.parentElement).forEach(s => s.classList.remove('active'));
-      swatch.classList.add('active');
-    }
   });
 
   /* ---------- Init ---------- */
