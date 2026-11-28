@@ -91,18 +91,8 @@
 
   <div class="toast" id="toast"></div>`;
 
-  /* Setiap foto tampil utuh: latar belakang lembut diambil dari foto itu sendiri,
-     sehingga tidak ada ruang kosong di sekitar gambar. */
-  function applyPhotoFit(root) {
-    const frames = '.product-media,.family-card-media,.gallery-main,.gallery-thumb,.gallery-item,.cat-card,.hero-media,.family-hero-media,.about-split > div:first-child';
-    (root || document).querySelectorAll(frames).forEach(frame => {
-      const img = frame.querySelector('img');
-      const src = img && (img.currentSrc || img.src);
-      if (src) frame.style.setProperty('--photo', `url("${src}")`);
-    });
-  }
+  /* Foto ditampilkan utuh dengan object-fit: contain; tanpa latar blur. */
   window.IWS = window.IWS || {};
-  window.IWS.applyPhotoFit = applyPhotoFit;
 
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.getElementById('site-header');
@@ -122,8 +112,5 @@
     document.querySelectorAll('[data-iws-ig-link]').forEach(a => { a.href = IWS.instagram; });
     document.querySelectorAll('[data-iws-email-link]').forEach(a => { a.href = 'mailto:' + IWS.email; });
 
-    applyPhotoFit(document);
-    new MutationObserver(() => requestAnimationFrame(() => applyPhotoFit(document)))
-      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   });
 })();

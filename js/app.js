@@ -156,7 +156,7 @@
     if (!grid) return;
     grid.innerHTML = IWS.gallery.map(g => `
       <figure class="gallery-item reveal" data-type="${g.type}">
-        <img src="${g.image}" alt="${g.title}" loading="lazy">
+        <div class="gallery-item-media"><img src="${g.image}" alt="${g.title}" loading="lazy"></div>
         <figcaption>${g.title}</figcaption>
       </figure>`).join('');
 
