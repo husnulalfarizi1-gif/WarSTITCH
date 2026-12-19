@@ -14,18 +14,24 @@ Ikuti langkah ini satu per satu. Total waktu kurang lebih 10–15 menit.
 
 ---
 
-## Langkah 2 — Ambil Project URL dan anon key
+## Langkah 2 — Ambil Project URL dan API key
 
-1. Di menu kiri, klik **Project Settings** (ikon gear) → **API**.
+1. Klik tombol **Connect** di kanan atas dashboard, atau buka
+   **Project Settings** (ikon gear) → **API Keys**.
 2. Salin dua nilai ini:
 
    | Nilai | Contoh | Dipakai di |
    |---|---|---|
    | **Project URL** | `https://abcdefghijkl.supabase.co` | `js/config.js` → `supabaseUrl` |
-   | **anon public** key | `eyJhbGciOi...` (panjang) | `js/config.js` → `supabaseAnonKey` |
+   | **Publishable key** | `sb_publishable_...` | `js/config.js` → `supabaseAnonKey` |
 
-> ⚠️ **Jangan** gunakan `service_role`. Key itu hanya untuk backend dan tidak boleh
-> ditaruh di file JavaScript yang dikirim ke browser.
+   Dashboard terbaru menyebutnya **Publishable key** — pengganti anon key lama
+   dan aman dipasang di browser. Kalau proyek Anda masih menampilkan **anon key**
+   lama yang diawali `eyJ...`, key itu juga masih bisa dipakai (meski Supabase
+   akan menghapusnya pada 2027).
+
+> ⚠️ **Jangan** pakai **Secret key** (`sb_secret_...`) atau **service_role**
+> (`eyJ...` bagian secret). Keduanya bypass RLS dan tidak boleh dikirim ke browser.
 
 ---
 

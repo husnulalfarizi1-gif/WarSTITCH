@@ -55,12 +55,12 @@ tetap dipertahankan.
    ```js
    window.IWS_CONFIG = {
      supabaseUrl: 'https://XXXX.supabase.co',
-     supabaseAnonKey: 'eyJ...',
+     supabaseAnonKey: 'sb_publishable_...',
      adminEmail: 'husnulalfarizi1@gmail.com',
-     whatsappNumber: '62xxxxxxxxxxx'
+     whatsappNumber: '6289606943542'
    };
    ```
-   Gunakan **anon/public key**, jangan service_role key.
+   Gunakan **Publishable key** (`sb_publishable_...`) atau anon key lama (`eyJ...`). Jangan gunakan Secret key/`service_role`.
 6. Di Supabase **Table Editor → settings**, isi nomor WhatsApp, alamat, jam buka, serta detail pembayaran yang sebenarnya. Nilai `whatsapp_number` akan mengganti nomor WA di seluruh situs.
 7. Upload foto lewat menu **Manajemen Produk** dan **Upload Foto & Galeri** di `admin.html`. Foto masuk ke bucket `product-images` / `gallery-images`, atau tetap pakai path `assets/images/` yang sudah ada.
 8. Deploy ke GitHub Pages seperti biasa. Frontend tetap statis; Supabase bertindak sebagai backend.
