@@ -1,6 +1,6 @@
 /* IBU WAR STITCH — data katalog */
 const IWS = {
-  whatsapp: '6281234567890', // Ganti dengan nomor WhatsApp toko
+  whatsapp: '6289606943542', // Nomor WhatsApp toko
   instagram: 'https://instagram.com/ibuw_stitch',
   email: 'hello@ibuw_stitch.com',
   address: 'Jl. Baru Sepakat Dusun, Rokan Hilir / Riau',
