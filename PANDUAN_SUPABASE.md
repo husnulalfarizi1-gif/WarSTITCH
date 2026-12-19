@@ -87,6 +87,13 @@ select email, role from public.profiles;
 
 Baris `husnulalfarizi1@gmail.com` harus ber-role `admin`.
 
+> 🔒 **Akses admin terkunci hanya untuk email tersebut.** Fungsi `is_admin()` di
+> `supabase/schema.sql` kini memeriksa **role = admin DAN email =
+> `husnulalfarizi1@gmail.com`**. Walaupun ada user lain yang role-nya diubah,
+> mereka tetap tidak bisa membuka `admin.html`, mengubah data, atau mengunggah
+> foto. Jika Anda sudah menjalankan schema lama, **jalankan ulang
+> `supabase/schema.sql`** (atau hanya fungsi `is_admin()` saja) supaya aturan ini aktif.
+
 ---
 
 ## Langkah 6 — Isi `js/config.js`
@@ -128,7 +135,26 @@ Nilai `whatsapp_number` di tabel ini akan mengganti nomor WA di seluruh situs.
 
 ---
 
-## Langkah 8 — Deploy dan uji
+## Langkah 8 — Upload foto dari dashboard admin
+
+1. Buka `admin.html` dan login dengan `husnulalfarizi1@gmail.com`.
+2. Pilih menu **Upload Foto & Galeri**:
+   - Isi judul, pilih kategori, lalu pilih file foto (JPG/PNG/WebP, maks. 5 MB).
+   - Klik **Unggah & Simpan Foto**.
+   - Foto masuk ke bucket **`gallery-images`** di Supabase Storage dan langsung
+     tampil di halaman **Galeri** website.
+   - Tombol **Hapus** pada daftar galeri juga menghapus file dari Storage.
+3. Untuk foto produk, buka menu **Manajemen Produk**:
+   - Pilih **Foto utama produk** dan, jika perlu, **Foto tambahan** (bisa banyak).
+   - Foto masuk ke bucket **`product-images`** dan tersimpan di tabel `products`.
+   - Jika tidak mengganti foto saat mengedit, foto lama tetap dipertahankan.
+
+Semua aksi upload dilindungi RLS: hanya akun pemilik yang bisa menulis ke bucket
+tersebut.
+
+---
+
+## Langkah 9 — Deploy dan uji
 
 1. Commit dan push perubahan:
    ```bash
@@ -148,17 +174,20 @@ Nilai `whatsapp_number` di tabel ini akan mengganti nomor WA di seluruh situs.
    - [ ] Ubah status pesanan → cek tabel `order_status_history`
    - [ ] Kirim jahit custom → cek tabel `custom_orders`
    - [ ] Beri testimoni dari pesanan selesai → cek tabel `reviews`
+   - [ ] Upload foto galeri → cek bucket `gallery-images` dan tabel `galleries`
+   - [ ] Upload foto produk → cek bucket `product-images`
+   - [ ] Coba buka `admin.html` dari akun pelanggan → harus muncul "Akses ditolak"
 
 ---
 
-## Langkah 9 — Troubleshooting
+## Langkah 10 — Troubleshooting
 
 | Masalah | Penyebab umum | Solusi |
 |---|---|---|
 | Tetap memakai keranjang localStorage | URL/key masih placeholder atau salah ketik | Cek `js/config.js`, lalu hard refresh (`Ctrl+F5`) |
 | Login gagal / "Invalid login credentials" | User belum dibuat atau email belum terkonfirmasi | Cek **Authentication → Users**, aktifkan **Auto Confirm** |
 | Error `row-level security policy` saat menyimpan | Schema belum dijalankan | Ulangi Langkah 3 |
-| Admin website kosong / "akses ditolak" | Role belum `admin` | Ulangi Langkah 5 |
+| Admin website kosong / "akses ditolak" | Role belum `admin` atau email bukan `husnulalfarizi1@gmail.com` | Ulangi Langkah 4–5 dan jalankan ulang `supabase/schema.sql` |
 | Nomor WhatsApp tidak berubah | `settings.whatsapp_number` meng-override config | Edit baris `whatsapp_number` di Table Editor |
 | Tombol WA mengarah ke nomor lama | Browser cache | Hard refresh / buka tab baru |
 

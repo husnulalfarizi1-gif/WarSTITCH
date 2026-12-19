@@ -440,6 +440,8 @@ for each row execute function public.set_updated_at();
 -- 6) Fungsi admin check (SECURITY DEFINER, search_path aman)
 -- ============================================================
 -- Dipakai oleh RLS policy untuk menentukan apakah user adalah admin.
+-- Hanya email pemilik (husnulalfarizi1@gmail.com) yang bisa menjadi admin,
+-- walaupun ada user lain yang role-nya diubah menjadi 'admin'.
 -- SECURITY DEFINER agar bisa membaca profiles tanpa terhalang RLS user.
 -- search_path dikunci ke public untuk mencegah search_path hijacking.
 create or replace function public.is_admin()
@@ -454,6 +456,7 @@ as $$
     from public.profiles p
     where p.id = auth.uid()
       and p.role = 'admin'
+      and lower(coalesce(p.email, '')) = 'husnulalfarizi1@gmail.com'
   );
 $$;
 

@@ -62,18 +62,19 @@ tetap dipertahankan.
    ```
    Gunakan **anon/public key**, jangan service_role key.
 6. Di Supabase **Table Editor → settings**, isi nomor WhatsApp, alamat, jam buka, serta detail pembayaran yang sebenarnya. Nilai `whatsapp_number` akan mengganti nomor WA di seluruh situs.
-7. Upload foto produk/galeri ke bucket `product-images` / `gallery-images`, atau tetap pakai path `assets/images/` yang sudah ada.
+7. Upload foto lewat menu **Manajemen Produk** dan **Upload Foto & Galeri** di `admin.html`. Foto masuk ke bucket `product-images` / `gallery-images`, atau tetap pakai path `assets/images/` yang sudah ada.
 8. Deploy ke GitHub Pages seperti biasa. Frontend tetap statis; Supabase bertindak sebagai backend.
 
 ## Catatan keamanan
 
 - Password dikelola Supabase Auth; tidak disimpan sebagai teks biasa di frontend.
-- Row Level Security aktif: pelanggan hanya melihat data miliknya, admin memiliki akses penuh.
-- Bukti pembayaran dan referensi desain disimpan di bucket privat; admin melihatnya lewat tautan bertanda tangan.
+- Row Level Security aktif: pelanggan hanya melihat data miliknya.
+- Dashboard admin hanya bisa diakses oleh `husnulalfarizi1@gmail.com` dengan role `admin`; fungsi `is_admin()` di database juga membatasi akses tulis/upload hanya untuk email tersebut.
+- Bukti pembayaran dan referensi desain disimpan di bucket privat; admin melihatnya lewat tautan bertanda tangan. Foto galeri/produk disimpan di bucket publik dan diunggah langsung dari dashboard admin.
 - Status pembayaran tidak otomatis "lunas" sebelum admin memverifikasi.
 
 ## Status fitur
 
 Semua fitur yang diminta sudah terpasang dan terhubung dengan Supabase: katalog + harga/ukuran/warna/stok, detail produk, jahit custom, keranjang, checkout, auth, dashboard pelanggan, dashboard admin, pembayaran + verifikasi, pelacakan status, WhatsApp, galeri/testimoni, dan dokumentasi proposal.
 
-Bagian yang masih bergantung pada data nyata pemilik: kredensial Supabase, nomor WhatsApp toko, akun admin, pengaturan toko/rekening, serta isian `[DILENGKAPI: ...]` pada dokumen proposal.
+Bagian yang masih bergantung pada data nyata pemilik: kredensial Supabase, akun admin, pengaturan toko/rekening, serta isian `[DILENGKAPI: ...]` pada dokumen proposal. Nomor WhatsApp dan email admin sudah terisi.

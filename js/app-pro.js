@@ -115,6 +115,34 @@ function waUrl(message) {
   return 'https://wa.me/' + String(waNumber).replace(/\D/g, '') + '?text=' + encodeURIComponent(message);
 }
 
+/* Admin hanya boleh diakses oleh email pemilik DAN role 'admin' dari database.
+   Pemeriksaan email juga dipakai RLS di supabase/schema.sql ( fungsi is_admin() ). */
+function isAdmin() {
+  return !!(dbReady && state.user && state.profile &&
+    state.profile.role === 'admin' &&
+    String(state.user.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase());
+}
+
+function safeFileName(name) {
+  return String(name || 'foto').replace(/[^\w.\-]/g, '_').slice(-120);
+}
+
+function storagePathFromUrl(url, bucket) {
+  if (!url) return '';
+  const marker = `/storage/v1/object/public/${bucket}/`;
+  const i = String(url).indexOf(marker);
+  return i === -1 ? '' : decodeURIComponent(String(url).slice(i + marker.length).split('?')[0]);
+}
+
+async function uploadImage(file, bucket, folder = 'admin') {
+  if (!file || !file.name) throw new Error('Pilih foto terlebih dahulu');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Ukuran foto maksimal 5 MB');
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}-${safeFileName(file.name)}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
+  if (error) throw error;
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+
 function orderMessage(o) {
   return [
     'Halo Ibu War Stitch, saya ingin mengonfirmasi pesanan.',
@@ -161,10 +189,9 @@ async function loadSettings() {
 
 async function refreshSession() {
   if (!dbReady) {
-    const local = localStorage.getItem(LOCAL_PROFILE_KEY);
-    if (local) {
-      try { state.profile = JSON.parse(local); state.role = state.profile.role === 'admin' ? 'admin' : 'customer'; } catch (e) { /* abaikan */ }
-    }
+    /* Tanpa Supabase tidak ada sesi asli, jadi tidak boleh ada akses admin. */
+    state.user = null;
+    state.role = 'guest';
     applyAuthUI();
     return;
   }
@@ -172,12 +199,13 @@ async function refreshSession() {
   state.user = data?.session?.user || null;
   if (state.user) {
     const { data: prof } = await supabase.from('profiles').select('*').eq('id', state.user.id).maybeSingle();
+    /* Role bersumber dari tabel profiles (RLS), bukan dari email sembarangan. */
     state.profile = prof || {
       id: state.user.id,
       full_name: state.user.user_metadata?.full_name || '',
       phone: state.user.user_metadata?.phone || '',
       email: state.user.email,
-      role: state.user.email === ADMIN_EMAIL ? 'admin' : 'customer'
+      role: 'customer'
     };
     state.role = state.profile.role === 'admin' ? 'admin' : 'customer';
     await loadCartFromDb();
@@ -194,13 +222,13 @@ function applyAuthUI() {
     const link = document.createElement('a');
     link.id = 'pro-auth-link';
     link.className = 'btn btn-outline btn-sm auth-top';
-    link.href = state.user ? (state.role === 'admin' ? 'admin.html' : 'dashboard.html') : 'login.html';
-    link.textContent = state.user ? (state.role === 'admin' ? 'Dashboard Admin' : 'Akun Saya') : 'Masuk';
+    link.href = state.user ? (isAdmin() ? 'admin.html' : 'dashboard.html') : 'login.html';
+    link.textContent = state.user ? (isAdmin() ? 'Dashboard Admin' : 'Akun Saya') : 'Masuk';
     nav.appendChild(link);
   } else if ($('#pro-auth-link')) {
     const link = $('#pro-auth-link');
-    link.href = state.user ? (state.role === 'admin' ? 'admin.html' : 'dashboard.html') : 'login.html';
-    link.textContent = state.user ? (state.role === 'admin' ? 'Dashboard Admin' : 'Akun Saya') : 'Masuk';
+    link.href = state.user ? (isAdmin() ? 'admin.html' : 'dashboard.html') : 'login.html';
+    link.textContent = state.user ? (isAdmin() ? 'Dashboard Admin' : 'Akun Saya') : 'Masuk';
   }
   const mobile = $('.mobile-menu');
   if (mobile && !$('[data-pro-mobile]', mobile)) {
@@ -796,7 +824,7 @@ function initAuthPage() {
         return;
       }
       await refreshSession();
-      location.href = state.role === 'admin' ? 'admin.html' : 'dashboard.html';
+      location.href = isAdmin() ? 'admin.html' : 'dashboard.html';
     });
     $('#forgot-link').addEventListener('click', async (e) => {
       e.preventDefault();
@@ -1018,7 +1046,7 @@ const ADMIN_MENU = [
   ['dashboard', 'Dashboard'], ['produk', 'Manajemen Produk'], ['kategori', 'Kategori Produk'],
   ['pesanan', 'Manajemen Pesanan'], ['custom', 'Pesanan Jahit Custom'], ['pelanggan', 'Data Pelanggan'],
   ['pembayaran', 'Pembayaran'], ['laporan', 'Laporan Penjualan'],
-  ['galeri', 'Galeri & Testimoni'], ['pengaturan', 'Pengaturan Website']
+  ['galeri', 'Upload Foto & Galeri'], ['pengaturan', 'Pengaturan Website']
 ];
 
 function adminHash() {
@@ -1029,8 +1057,8 @@ function adminHash() {
 async function initAdminPage() {
   const root = $('[data-admin-root]');
   if (!root) return;
-  if (state.role !== 'admin') {
-    root.innerHTML = `<div class="pro-alert err"><strong>Akses ditolak.</strong> Halaman ini hanya untuk admin. <a href="login.html">Masuk sebagai admin</a>.</div>`;
+  if (!isAdmin()) {
+    root.innerHTML = `<div class="pro-alert err"><strong>Akses ditolak.</strong> Halaman ini hanya untuk pemilik toko (${esc(ADMIN_EMAIL)}). <a href="login.html">Masuk sebagai admin</a>.</div>`;
     return;
   }
   const active = adminHash();
@@ -1086,8 +1114,16 @@ async function adminPanel(key) {
           <label>Kategori<input name="category" required></label>
           <label>Harga<input name="price" type="number" min="0" required></label>
           <label>Stok<input name="stock" type="number" min="0" value="24"></label>
-          <label class="full">Foto utama (URL)<input name="image" required></label>
-          <label class="full">Galeri foto (pisahkan dengan koma)<input name="gallery"></label>
+          <label class="full upload-box">Foto utama produk
+            <input type="file" name="image_file" accept="image/*">
+            <small class="pro-hint">JPG/PNG/WebP, maksimal 5 MB. Foto lama dipertahankan jika tidak diubah.</small>
+          </label>
+          <input type="hidden" name="image">
+          <label class="full upload-box">Foto tambahan (bisa lebih dari satu)
+            <input type="file" name="gallery_files" accept="image/*" multiple>
+          </label>
+          <input type="hidden" name="gallery">
+          <div class="full upload-preview" id="product-preview"></div>
           <label class="full">Warna (koma)<input name="colors" placeholder="cream,navy"></label>
           <label class="full">Ukuran (koma)<input name="sizes" placeholder="S,M,L,XL,XXL"></label>
           <label class="full">Deskripsi<textarea name="description"></textarea></label>
@@ -1203,13 +1239,17 @@ async function adminPanel(key) {
         <form class="form-grid-pro" id="gallery-form">
           <label>Judul<input name="title" required></label>
           <label>Kategori<select name="type">${types.map(t => `<option value="${t}">${t === 'custom' ? 'Jahit Custom' : esc(t)}</option>`).join('')}</select></label>
-          <label class="full">URL foto<input name="image" required placeholder="assets/images/... atau URL Supabase Storage"></label>
-          <div class="full"><button class="btn btn-primary" type="submit">Simpan Foto</button></div>
+          <label class="full upload-box">Foto galeri
+            <input type="file" name="image_file" accept="image/*" required>
+            <small class="pro-hint">JPG/PNG/WebP, maksimal 5 MB. Foto akan disimpan di Supabase Storage.</small>
+          </label>
+          <div class="full upload-preview" id="gallery-preview"></div>
+          <div class="full"><button class="btn btn-primary" type="submit">Unggah & Simpan Foto</button></div>
         </form>
       </div>
       <div class="panel"><h2>Daftar Foto Galeri</h2><div class="table-wrap"><table class="data-table">
         <thead><tr><th>Foto</th><th>Judul</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr></thead>
-        <tbody>${(galeri || []).map(g => `<tr><td><img src="${esc(g.image)}" alt=""></td><td>${esc(g.title)}</td><td>${esc(g.type)}</td><td><span class="badge ${g.active ? 'badge-ok' : 'badge-warn'}">${g.active ? 'Aktif' : 'Nonaktif'}</span></td><td><button data-gallery-delete="${esc(g.id)}">Hapus</button></td></tr>`).join('')}</tbody>
+        <tbody>${(galeri || []).map(g => `<tr><td><img src="${esc(g.image)}" alt=""></td><td>${esc(g.title)}</td><td>${esc(g.type)}</td><td><span class="badge ${g.active ? 'badge-ok' : 'badge-warn'}">${g.active ? 'Aktif' : 'Nonaktif'}</span></td><td><button data-gallery-delete="${esc(g.id)}" data-gallery-path="${esc(storagePathFromUrl(g.image, 'gallery-images'))}">Hapus</button></td></tr>`).join('')}</tbody>
       </table></div></div>
       <div class="panel"><h2>Testimoni Masuk</h2><div class="table-wrap"><table class="data-table">
         <thead><tr><th>Pelanggan</th><th>Rating</th><th>Komentar</th><th>Tanggal</th><th>Aksi</th></tr></thead>
@@ -1243,23 +1283,51 @@ async function updateOrderStatus(id, field, value) {
 let adminGlobalBound = false;
 
 function bindAdminPanel(key) {
-  if (!dbReady || state.role !== 'admin') return;
+  if (!isAdmin()) return;
   if (key === 'produk') {
+    const preview = (sel, boxSel) => {
+      const input = $(sel);
+      input?.addEventListener('change', () => {
+        const box = $(boxSel);
+        if (box) box.innerHTML = Array.from(input.files || []).map(file =>
+          `<img src="${URL.createObjectURL(file)}" alt="Pratinjau foto">`).join('');
+      });
+    };
+    preview('#product-form [name="image_file"]', '#product-preview');
+    preview('#product-form [name="gallery_files"]', '#product-preview');
+
     $('#product-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
-      const payload = {
-        legacy_id: f.get('legacy_id') || null, name: f.get('name'), collection: f.get('collection'),
-        category: f.get('category'), price: Number(f.get('price')), stock: Number(f.get('stock') || 0),
-        image: f.get('image'), gallery: String(f.get('gallery') || '').split(',').map(s => s.trim()).filter(Boolean),
-        colors: String(f.get('colors') || '').split(',').map(s => s.trim()).filter(Boolean),
-        sizes: String(f.get('sizes') || '').split(',').map(s => s.trim()).filter(Boolean),
-        description: f.get('description') || '', material: f.get('material') || '', stitching: f.get('stitching') || '',
-        status: 'active'
-      };
-      const { error } = await supabase.from('products').insert(payload);
-      if (error) { toast(error.message); return; }
-      toast('Produk tersimpan'); location.reload();
+      try {
+        let image = String(f.get('image') || '').trim();
+        const main = f.get('image_file');
+        if (main && main.name) image = await uploadImage(main, 'product-images', 'admin');
+        if (!image) throw new Error('Pilih foto utama produk');
+
+        const gallery = [];
+        for (const file of f.getAll('gallery_files')) {
+          if (file && file.name) gallery.push(await uploadImage(file, 'product-images', 'admin/gallery'));
+        }
+        if (!gallery.length) {
+          String(f.get('gallery') || '').split(',').map(s => s.trim()).filter(Boolean).forEach(x => gallery.push(x));
+        }
+
+        const payload = {
+          legacy_id: f.get('legacy_id') || null, name: f.get('name'), collection: f.get('collection'),
+          category: f.get('category'), price: Number(f.get('price')), stock: Number(f.get('stock') || 0),
+          image, gallery,
+          colors: String(f.get('colors') || '').split(',').map(s => s.trim()).filter(Boolean),
+          sizes: String(f.get('sizes') || '').split(',').map(s => s.trim()).filter(Boolean),
+          description: f.get('description') || '', material: f.get('material') || '', stitching: f.get('stitching') || '',
+          status: 'active'
+        };
+        const { error } = await supabase.from('products').insert(payload);
+        if (error) throw error;
+        toast('Produk dan foto tersimpan'); location.reload();
+      } catch (err) {
+        toast(err.message || 'Gagal menyimpan produk');
+      }
     });
   }
   if (key === 'kategori') {
@@ -1274,13 +1342,26 @@ function bindAdminPanel(key) {
     });
   }
   if (key === 'galeri') {
+    const input = $('#gallery-form [name="image_file"]');
+    input?.addEventListener('change', () => {
+      const box = $('#gallery-preview');
+      const file = input.files?.[0];
+      if (box) box.innerHTML = file ? `<img src="${URL.createObjectURL(file)}" alt="Pratinjau foto">` : '';
+    });
+
     $('#gallery-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
-      const { error } = await supabase.from('galleries').insert({
-        title: f.get('title'), image: f.get('image'), type: f.get('type'), active: true
-      });
-      if (error) toast(error.message); else location.reload();
+      try {
+        const url = await uploadImage(f.get('image_file'), 'gallery-images', 'admin');
+        const { error } = await supabase.from('galleries').insert({
+          title: f.get('title'), image: url, type: f.get('type'), active: true
+        });
+        if (error) throw error;
+        toast('Foto galeri berhasil diunggah'); location.reload();
+      } catch (err) {
+        toast(err.message || 'Gagal mengunggah foto');
+      }
     });
   }
   if (key === 'pengaturan') {
@@ -1325,7 +1406,10 @@ function bindAdminPanel(key) {
     const gal = e.target.closest('[data-gallery-delete]');
     if (gal && confirm('Hapus foto galeri ini?')) {
       const { error } = await supabase.from('galleries').delete().eq('id', gal.dataset.galleryDelete);
-      if (error) toast(error.message); else location.reload();
+      if (error) { toast(error.message); return; }
+      const path = gal.dataset.galleryPath;
+      if (path) await supabase.storage.from('gallery-images').remove([path]);
+      toast('Foto galeri dihapus'); location.reload();
       return;
     }
     const rev = e.target.closest('[data-review-delete]');
@@ -1348,7 +1432,7 @@ function bindAdminPanel(key) {
       const { error } = await supabase.from('payments').update(patch).eq('id', pay.dataset.payVerify);
       if (error) { toast(error.message); return; }
       const { data: row } = await supabase.from('payments').select('order_id,status').eq('id', pay.dataset.payVerify).single();
-      if (row && row.status === 'Lunas') await supabase.from('orders').update({ payment_status: 'Lunas' }).eq('id', row.order_id);
+      if (row && row.status === 'lunas') await supabase.from('orders').update({ payment_status: 'lunas' }).eq('id', row.order_id);
       toast('Pembayaran diverifikasi'); location.reload();
     }
   });
