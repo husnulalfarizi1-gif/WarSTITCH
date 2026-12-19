@@ -162,6 +162,7 @@ function orderMessage(o) {
 /* Supabase + sesi                                                     */
 /* ------------------------------------------------------------------ */
 async function initSupabase() {
+  if (dbReady) return true;
   const ok = SUPABASE_URL && SUPABASE_KEY &&
     !SUPABASE_URL.includes('YOUR_PROJECT') && !SUPABASE_KEY.includes('YOUR_');
   if (!ok) return false;
@@ -235,11 +236,11 @@ function applyAuthUI() {
     mobile.insertAdjacentHTML('beforeend', `
       <a href="keranjang.html" data-nav="cart" data-pro-mobile>Keranjang</a>
       <a href="jahit-custom.html" data-nav="custom" data-pro-mobile>Jahit Custom</a>
-      <a href="${state.user ? 'dashboard.html' : 'login.html'}" data-nav="account" data-pro-account>${state.user ? 'Akun Saya' : 'Masuk'}</a>`);
+      <a href="${isAdmin() ? 'admin.html' : state.user ? 'dashboard.html' : 'login.html'}" data-nav="account" data-pro-account>${isAdmin() ? 'Dashboard Admin' : state.user ? 'Akun Saya' : 'Masuk'}</a>`);
   }
   if ($('[data-pro-account]')) {
-    $('[data-pro-account]').href = state.user ? 'dashboard.html' : 'login.html';
-    $('[data-pro-account]').textContent = state.user ? 'Akun Saya' : 'Masuk';
+    $('[data-pro-account]').href = isAdmin() ? 'admin.html' : state.user ? 'dashboard.html' : 'login.html';
+    $('[data-pro-account]').textContent = isAdmin() ? 'Dashboard Admin' : state.user ? 'Akun Saya' : 'Masuk';
   }
   updateCartBadge();
 }
@@ -1575,7 +1576,61 @@ window.addEventListener('hashchange', () => {
 /* ------------------------------------------------------------------ */
 /* Inisialisasi                                                        */
 /* ------------------------------------------------------------------ */
-document.addEventListener('DOMContentLoaded', async () => {
+
+/* Katalog & galeri publik dibaca dari database sebelum app.js merender.
+   Modul dengan top-level await menunda DOMContentLoaded sampai data selesai,
+   sehingga produk/galeri yang diunggah admin langsung tampil di website. */
+async function bootstrapCatalog() {
+  const ok = SUPABASE_URL && SUPABASE_KEY &&
+    !SUPABASE_URL.includes('YOUR_PROJECT') && !SUPABASE_KEY.includes('YOUR_');
+  if (!ok) return;
+  try {
+    await Promise.race([
+      initSupabase(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Supabase lambat')), 5000))
+    ]);
+    if (!dbReady) return;
+    const [{ data: prods }, { data: gals }] = await Promise.all([
+      supabase.from('products').select('*').eq('status', 'active').order('name'),
+      supabase.from('galleries').select('*').eq('active', true).order('created_at', { ascending: false })
+    ]);
+
+    if (prods?.length) {
+      const lokal = CAT.allProducts?.() || [];
+      const tambahan = prods
+        .filter(p => !lokal.some(x => String(x.id) === String(p.legacy_id || '')))
+        .map(p => {
+          const gallery = Array.isArray(p.gallery) && p.gallery.length
+            ? p.gallery : [p.image].filter(Boolean);
+          return {
+            id: p.id, legacy_id: p.legacy_id, name: p.name,
+            collection: p.collection || 'pria', category: p.category || 'Produk',
+            price: Number(p.price || 0), stock: Number(p.stock || 0),
+            image: p.image || gallery[0] || '', gallery,
+            colors: Array.isArray(p.colors) ? p.colors : [],
+            sizes: Array.isArray(p.sizes) ? p.sizes : [],
+            description: p.description || '', material: p.material || '',
+            stitching: p.stitching || '',
+            short: p.description ? String(p.description).slice(0, 72) : ''
+          };
+        });
+      CAT.products = [...tambahan, ...(CAT.products || [])];
+    }
+
+    if (gals?.length) {
+      CAT.gallery = [
+        ...gals.map(g => ({ title: g.title, image: g.image, type: g.type })),
+        ...(CAT.gallery || [])
+      ];
+    }
+  } catch (err) {
+    console.warn('Katalog Supabase tidak dimuat:', err?.message || err);
+  }
+}
+
+await bootstrapCatalog();
+
+async function initApp() {
   state.cart = loadLocalCart();
   await initSupabase();
   await refreshSession();
@@ -1604,4 +1659,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   state.ready = true;
   window.IWSPro = { state, addToCart, cartTotal, orderNumber, waUrl, orderMessage, refreshSession };
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  /* Top-level await bisa membuat DOMContentLoaded lewat sebelum listener dipasang. */
+  initApp();
+}

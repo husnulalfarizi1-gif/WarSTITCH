@@ -154,6 +154,9 @@ Nilai `whatsapp_number` di tabel ini akan mengganti nomor WA di seluruh situs.
    - Pilih **Foto utama produk** dan, jika perlu, **Foto tambahan** (bisa banyak).
    - Foto masuk ke bucket **`product-images`** dan tersimpan di tabel `products`.
    - Jika tidak mengganti foto saat mengedit, foto lama tetap dipertahankan.
+4. Foto/produk yang ditambahkan admin langsung tampil di halaman **Galeri** dan
+   halaman koleksi (**Pria/Wanita/Melayu/Seragam**). Katalog lama di `js/data.js`
+   tetap tampil sebagai data bawaan, jadi tidak ada foto yang hilang.
 
 Semua aksi upload dilindungi RLS: hanya akun pemilik yang bisa menulis ke bucket
 tersebut.
