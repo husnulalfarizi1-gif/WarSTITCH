@@ -37,6 +37,7 @@ tetap dipertahankan.
 - `js/config.js` — konfigurasi Supabase dan nomor WhatsApp (**isi oleh pemilik**)
 - `js/app-pro.js` — Supabase client, auth, keranjang, checkout, custom order, dashboard, testimoni
 - `supabase/schema.sql` — seluruh tabel, relasi, RLS, storage bucket, dan seed awal
+- `PANDUAN_SUPABASE.md` — tutorial langkah demi langkah menghubungkan website ke Supabase
 - `DOKUMENTASI_PROPOSAL.md` — dokumentasi proposal akademik (bagian `[DILENGKAPI: ...]` diisi pemilik)
 
 ## Konfigurasi yang wajib dilakukan pemilik

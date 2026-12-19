@@ -1175,7 +1175,7 @@ using (
 insert into public.settings (key, value, description) values
   ('store_name', 'WarSTITCH', 'Nama toko'),
   ('store_tagline', 'Jahit rapi, nyaman dipakai', 'Tagline toko'),
-  ('whatsapp_number', '6280000000000', 'Nomor WhatsApp admin (format internasional, tanpa +)'),
+  ('whatsapp_number', '6289606943542', 'Nomor WhatsApp admin (format internasional, tanpa +)'),
   ('store_address', 'Alamat toko belum diisi', 'Alamat toko'),
   ('store_email', 'husnulalfarizi1@gmail.com', 'Email toko/admin'),
   ('store_hours', 'Senin-Sabtu 08.00-17.00', 'Jam operasional'),
