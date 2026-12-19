@@ -144,12 +144,15 @@ Nilai `whatsapp_number` di tabel ini akan mengganti nomor WA di seluruh situs.
 ## Langkah 8 — Upload foto dari dashboard admin
 
 1. Buka `admin.html` dan login dengan `husnulalfarizi1@gmail.com`.
-2. Pilih menu **Upload Foto & Galeri**:
-   - Isi judul, pilih kategori, lalu pilih file foto (JPG/PNG/WebP, maks. 5 MB).
-   - Klik **Unggah & Simpan Foto**.
+2. Pilih menu **Upload Foto** di sidebar dashboard:
+   - Isi judul, pilih kategori, lalu pilih **satu atau beberapa foto**
+     (JPG/PNG/WebP, maks. 5 MB per foto).
+   - Klik **Unggah & Tampilkan Foto**.
    - Foto masuk ke bucket **`gallery-images`** di Supabase Storage dan langsung
      tampil di halaman **Galeri** website.
    - Tombol **Hapus** pada daftar galeri juga menghapus file dari Storage.
+   - **Anda tidak perlu membuka Supabase sama sekali untuk mengunggah, melihat,
+     atau menghapus foto.** Supabase hanya berjalan di belakang layar.
 3. Untuk foto produk, buka menu **Manajemen Produk**:
    - Pilih **Foto utama produk** dan, jika perlu, **Foto tambahan** (bisa banyak).
    - Foto masuk ke bucket **`product-images`** dan tersimpan di tabel `products`.

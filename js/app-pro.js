@@ -1047,7 +1047,7 @@ const ADMIN_MENU = [
   ['dashboard', 'Dashboard'], ['produk', 'Manajemen Produk'], ['kategori', 'Kategori Produk'],
   ['pesanan', 'Manajemen Pesanan'], ['custom', 'Pesanan Jahit Custom'], ['pelanggan', 'Data Pelanggan'],
   ['pembayaran', 'Pembayaran'], ['laporan', 'Laporan Penjualan'],
-  ['galeri', 'Upload Foto & Galeri'], ['pengaturan', 'Pengaturan Website']
+  ['galeri', 'Upload Foto'], ['pengaturan', 'Pengaturan Website']
 ];
 
 function adminHash() {
@@ -1084,9 +1084,10 @@ async function initAdminPage() {
 async function adminPanel(key) {
   if (!dbReady) return `<div class="pro-alert info">Supabase belum dikonfigurasi. Isi <code>js/config.js</code> dan jalankan <code>supabase/schema.sql</code> untuk mengelola data langsung dari database.</div>`;
   if (key === 'dashboard') {
-    const [{ count: products }, { count: customers }, { data: orders }, { data: customs }, { data: payments }] = await Promise.all([
+    const [{ count: products }, { count: customers }, { count: photos }, { data: orders }, { data: customs }, { data: payments }] = await Promise.all([
       supabase.from('products').select('id', { count: 'exact', head: true }),
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('galleries').select('id', { count: 'exact', head: true }),
       supabase.from('orders').select('status,total'),
       supabase.from('custom_orders').select('status'),
       supabase.from('payments').select('status,amount')
@@ -1096,17 +1097,24 @@ async function adminPanel(key) {
     return `
       <div class="stat-grid">
         <div class="stat-card"><span>Total Produk</span><strong>${satuan(products)}</strong></div>
+        <div class="stat-card"><span>Foto Galeri</span><strong>${satuan(photos)}</strong></div>
         <div class="stat-card"><span>Total Pelanggan</span><strong>${satuan(customers)}</strong></div>
         <div class="stat-card"><span>Total Pesanan</span><strong>${satuan(o.length + c.length)}</strong></div>
         <div class="stat-card"><span>Pesanan Baru</span><strong>${satuan(o.filter(x => x.status === 'diterima').length)}</strong></div>
         <div class="stat-card"><span>Sedang Dijahit</span><strong>${satuan(o.filter(x => x.status === 'sedang dijahit').length)}</strong></div>
         <div class="stat-card"><span>Pesanan Selesai</span><strong>${satuan(o.filter(x => x.status === 'selesai').length)}</strong></div>
         <div class="stat-card"><span>Total Transaksi</span><strong>${money(pay.filter(x => x.status === 'lunas').reduce((n, x) => n + Number(x.amount || 0), 0))}</strong></div>
+      </div>
+      <div class="panel">
+        <h2>Upload Foto</h2>
+        <p class="pro-hint">Unggah foto galeri atau foto produk langsung dari dashboard ini. Foto otomatis tersimpan di cloud dan tampil di website — tidak perlu membuka Supabase.</p>
+        <div class="detail-buy"><a class="btn btn-primary" href="#galeri">Unggah Foto Galeri</a><a class="btn btn-outline" href="#produk">Tambah Produk & Foto</a></div>
       </div>`;
   }
   if (key === 'produk') {
     const { data } = await supabase.from('products').select('*').order('name');
     return `
+      <div class="pro-alert info"><strong>Foto produk diunggah langsung di sini.</strong> Pilih foto utama dan foto tambahan, lalu simpan. Foto otomatis masuk ke cloud dan tampil di halaman koleksi — tidak perlu mengunggah manual di Supabase.</div>
       <div class="panel"><h2>Tambah Produk</h2>
         <form class="form-grid-pro" id="product-form">
           <label>ID lama / slug<input name="legacy_id" placeholder="pria-kemeja-casual"></label>
@@ -1119,12 +1127,13 @@ async function adminPanel(key) {
             <input type="file" name="image_file" accept="image/*">
             <small class="pro-hint">JPG/PNG/WebP, maksimal 5 MB. Foto lama dipertahankan jika tidak diubah.</small>
           </label>
+          <div class="full upload-preview" id="product-main-preview"></div>
           <input type="hidden" name="image">
           <label class="full upload-box">Foto tambahan (bisa lebih dari satu)
             <input type="file" name="gallery_files" accept="image/*" multiple>
           </label>
           <input type="hidden" name="gallery">
-          <div class="full upload-preview" id="product-preview"></div>
+          <div class="full upload-preview" id="product-gallery-preview"></div>
           <label class="full">Warna (koma)<input name="colors" placeholder="cream,navy"></label>
           <label class="full">Ukuran (koma)<input name="sizes" placeholder="S,M,L,XL,XXL"></label>
           <label class="full">Deskripsi<textarea name="description"></textarea></label>
@@ -1236,21 +1245,22 @@ async function adminPanel(key) {
     ]);
     const types = ['pria', 'wanita', 'melayu', 'seragam', 'custom', 'proses', 'detail'];
     return `
-      <div class="panel"><h2>Tambah Foto Galeri</h2>
+      <div class="pro-alert info"><strong>Unggah foto langsung di sini.</strong> Pilih satu atau beberapa foto, lalu klik tombol unggah. Foto otomatis tersimpan di cloud dan langsung muncul di halaman Galeri website — <b>Anda tidak perlu membuka Supabase lagi</b>.</div>
+      <div class="panel"><h2>Unggah Foto Baru</h2>
         <form class="form-grid-pro" id="gallery-form">
-          <label>Judul<input name="title" required></label>
+          <label>Judul<input name="title" required placeholder="Contoh: Kemeja Custom Pelanggan"></label>
           <label>Kategori<select name="type">${types.map(t => `<option value="${t}">${t === 'custom' ? 'Jahit Custom' : esc(t)}</option>`).join('')}</select></label>
-          <label class="full upload-box">Foto galeri
-            <input type="file" name="image_file" accept="image/*" required>
-            <small class="pro-hint">JPG/PNG/WebP, maksimal 5 MB. Foto akan disimpan di Supabase Storage.</small>
+          <label class="full upload-box">Pilih foto (bisa lebih dari satu)
+            <input type="file" name="image_files" accept="image/*" multiple required>
+            <small class="pro-hint">JPG/PNG/WebP, maksimal 5 MB per foto. Tahan Ctrl (Windows) atau Cmd (Mac) untuk memilih banyak foto.</small>
           </label>
           <div class="full upload-preview" id="gallery-preview"></div>
-          <div class="full"><button class="btn btn-primary" type="submit">Unggah & Simpan Foto</button></div>
+          <div class="full"><button class="btn btn-primary" type="submit">Unggah & Tampilkan Foto</button></div>
         </form>
       </div>
-      <div class="panel"><h2>Daftar Foto Galeri</h2><div class="table-wrap"><table class="data-table">
+      <div class="panel"><h2>Foto Tersimpan (${(galeri || []).length})</h2><div class="table-wrap"><table class="data-table">
         <thead><tr><th>Foto</th><th>Judul</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr></thead>
-        <tbody>${(galeri || []).map(g => `<tr><td><img src="${esc(g.image)}" alt=""></td><td>${esc(g.title)}</td><td>${esc(g.type)}</td><td><span class="badge ${g.active ? 'badge-ok' : 'badge-warn'}">${g.active ? 'Aktif' : 'Nonaktif'}</span></td><td><button data-gallery-delete="${esc(g.id)}" data-gallery-path="${esc(storagePathFromUrl(g.image, 'gallery-images'))}">Hapus</button></td></tr>`).join('')}</tbody>
+        <tbody>${(galeri || []).length ? (galeri || []).map(g => `<tr><td><img src="${esc(g.image)}" alt=""></td><td>${esc(g.title)}</td><td>${esc(g.type)}</td><td><span class="badge ${g.active ? 'badge-ok' : 'badge-warn'}">${g.active ? 'Aktif' : 'Nonaktif'}</span></td><td><a href="gallery.html" target="_blank" rel="noopener">Lihat</a> <button data-gallery-delete="${esc(g.id)}" data-gallery-path="${esc(storagePathFromUrl(g.image, 'gallery-images'))}">Hapus</button></td></tr>`).join('') : '<tr><td colspan="5">Belum ada foto. Unggah foto pertama Anda di atas.</td></tr>'}</tbody>
       </table></div></div>
       <div class="panel"><h2>Testimoni Masuk</h2><div class="table-wrap"><table class="data-table">
         <thead><tr><th>Pelanggan</th><th>Rating</th><th>Komentar</th><th>Tanggal</th><th>Aksi</th></tr></thead>
@@ -1294,8 +1304,8 @@ function bindAdminPanel(key) {
           `<img src="${URL.createObjectURL(file)}" alt="Pratinjau foto">`).join('');
       });
     };
-    preview('#product-form [name="image_file"]', '#product-preview');
-    preview('#product-form [name="gallery_files"]', '#product-preview');
+    preview('#product-form [name="image_file"]', '#product-main-preview');
+    preview('#product-form [name="gallery_files"]', '#product-gallery-preview');
 
     $('#product-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1343,23 +1353,36 @@ function bindAdminPanel(key) {
     });
   }
   if (key === 'galeri') {
-    const input = $('#gallery-form [name="image_file"]');
+    const input = $('#gallery-form [name="image_files"]');
     input?.addEventListener('change', () => {
       const box = $('#gallery-preview');
-      const file = input.files?.[0];
-      if (box) box.innerHTML = file ? `<img src="${URL.createObjectURL(file)}" alt="Pratinjau foto">` : '';
+      if (box) box.innerHTML = Array.from(input.files || []).map(file =>
+        `<img src="${URL.createObjectURL(file)}" alt="Pratinjau foto">`).join('');
     });
 
     $('#gallery-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = new FormData(e.currentTarget);
+      const form = e.currentTarget;
+      const f = new FormData(form);
+      const files = f.getAll('image_files').filter(file => file && file.name);
       try {
-        const url = await uploadImage(f.get('image_file'), 'gallery-images', 'admin');
-        const { error } = await supabase.from('galleries').insert({
-          title: f.get('title'), image: url, type: f.get('type'), active: true
-        });
+        if (!files.length) throw new Error('Pilih minimal satu foto');
+        const judul = String(f.get('title') || 'Foto WarSTITCH').trim();
+        const rows = [];
+        for (let i = 0; i < files.length; i++) {
+          const url = await uploadImage(files[i], 'gallery-images', 'admin');
+          rows.push({
+            title: files.length > 1 ? `${judul} (${i + 1})` : judul,
+            image: url, type: f.get('type'), active: true
+          });
+        }
+        const { error } = await supabase.from('galleries').insert(rows);
         if (error) throw error;
-        toast('Foto galeri berhasil diunggah'); location.reload();
+        form.reset();
+        const preview = $('#gallery-preview');
+        if (preview) preview.innerHTML = '';
+        toast(`${rows.length} foto berhasil diunggah dan tampil di Galeri`);
+        await initAdminPage();
       } catch (err) {
         toast(err.message || 'Gagal mengunggah foto');
       }
@@ -1410,7 +1433,8 @@ function bindAdminPanel(key) {
       if (error) { toast(error.message); return; }
       const path = gal.dataset.galleryPath;
       if (path) await supabase.storage.from('gallery-images').remove([path]);
-      toast('Foto galeri dihapus'); location.reload();
+      toast('Foto galeri dihapus');
+      await initAdminPage();
       return;
     }
     const rev = e.target.closest('[data-review-delete]');
