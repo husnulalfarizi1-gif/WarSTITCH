@@ -806,7 +806,7 @@ function initAuthPage() {
           <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
           <div class="auth-actions"><button class="btn btn-primary btn-block" type="submit">Masuk</button></div>
         </form>
-        <div class="auth-links"><a href="registrasi.html">Daftar akun baru</a><a href="#" id="forgot-link">Lupa password</a></div>
+        <div class="auth-links"><a href="registrasi.html">Daftar akun baru</a><a href="lupa-sandi.html" id="forgot-link">Lupa sandi</a></div>
       </div></div>`;
     $('#login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -827,14 +827,70 @@ function initAuthPage() {
       await refreshSession();
       location.href = isAdmin() ? 'admin.html' : 'dashboard.html';
     });
-    $('#forgot-link').addEventListener('click', async (e) => {
-      e.preventDefault();
-      const email = $('#email').value.trim();
-      if (!email) { toast('Masukkan email terlebih dahulu'); return; }
-      if (!dbReady) { toast('Supabase belum dikonfigurasi'); return; }
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname.replace(/login\.html$/, '') + 'login.html' });
-      toast(error ? error.message : 'Tautan atur ulang password dikirim ke email');
-    });
+  } else if (page === 'forgot') {
+    const sudahLogin = !!state.user;
+    const emailAwal = new URLSearchParams(location.search).get('email') || '';
+    if (sudahLogin) {
+      /* Tautan reset dari email sudah memvalidasi sesi pemulihan. */
+      root.innerHTML = `
+        <div class="auth-wrap"><div class="auth-card">
+          <span class="eyebrow">Akun WarSTITCH</span>
+          <h1>Sandi Baru</h1>
+          <p class="sub">Masukkan sandi baru untuk akun Anda.</p>
+          <div class="auth-error" id="auth-error"></div>
+          <form id="reset-form">
+            <div class="field"><label for="new-password">Sandi baru</label><input id="new-password" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
+            <div class="field"><label for="confirm-password">Ulangi sandi baru</label><input id="confirm-password" name="confirm" type="password" minlength="6" required autocomplete="new-password"></div>
+            <div class="auth-actions"><button class="btn btn-primary btn-block" type="submit">Simpan Sandi Baru</button></div>
+          </form>
+          <div class="auth-links"><a href="login.html">Kembali ke halaman masuk</a></div>
+        </div></div>`;
+      $('#reset-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const err = $('#auth-error');
+        err.classList.remove('show');
+        if (f.get('password') !== f.get('confirm')) {
+          err.textContent = 'Sandi dan konfirmasi tidak sama.';
+          err.classList.add('show');
+          return;
+        }
+        if (!dbReady) { err.textContent = 'Supabase belum dikonfigurasi.'; err.classList.add('show'); return; }
+        const { error } = await supabase.auth.updateUser({ password: f.get('password') });
+        if (error) { err.textContent = error.message; err.classList.add('show'); return; }
+        await supabase.auth.signOut();
+        toast('Sandi berhasil diganti. Silakan masuk dengan sandi baru.');
+        location.href = 'login.html';
+      });
+    } else {
+      root.innerHTML = `
+        <div class="auth-wrap"><div class="auth-card">
+          <span class="eyebrow">Akun WarSTITCH</span>
+          <h1>Lupa Sandi</h1>
+          <p class="sub">Masukkan email akun Anda. Kami akan mengirim tautan untuk mengatur ulang sandi.</p>
+          <div class="auth-error" id="auth-error"></div>
+          <div class="auth-ok" id="auth-ok"></div>
+          <form id="forgot-form">
+            <div class="field"><label for="f-email">Email terdaftar</label><input id="f-email" name="email" type="email" required autocomplete="email" value="${esc(emailAwal)}"></div>
+            <div class="auth-actions"><button class="btn btn-primary btn-block" type="submit">Kirim Tautan Reset</button></div>
+          </form>
+          <div class="auth-links"><a href="login.html">← Kembali ke halaman masuk</a><a href="registrasi.html">Daftar akun baru</a></div>
+        </div></div>`;
+      $('#forgot-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const err = $('#auth-error');
+        const ok = $('#auth-ok');
+        err.classList.remove('show');
+        ok.classList.remove('show');
+        if (!dbReady) { err.textContent = 'Supabase belum dikonfigurasi.'; err.classList.add('show'); return; }
+        const redirectTo = new URL('lupa-sandi.html', location.href).href;
+        const { error } = await supabase.auth.resetPasswordForEmail(String(f.get('email')).trim(), { redirectTo });
+        if (error) { err.textContent = error.message; err.classList.add('show'); return; }
+        ok.textContent = 'Tautan pengaturan sandi telah dikirim. Buka email Anda, lalu klik tautan tersebut untuk membuat sandi baru.';
+        ok.classList.add('show');
+      });
+    }
   } else {
     root.innerHTML = `
       <div class="auth-wrap"><div class="auth-card">
@@ -1729,7 +1785,7 @@ async function initApp() {
   if (page === 'cart') initCartPage();
   if (page === 'checkout') initCheckoutPage();
   if (page === 'custom') initCustomPage();
-  if (page === 'login' || page === 'register') initAuthPage();
+  if (page === 'login' || page === 'register' || page === 'forgot') initAuthPage();
   if (page === 'dashboard') initDashboardPage();
   if (page === 'admin') initAdminPage();
 
