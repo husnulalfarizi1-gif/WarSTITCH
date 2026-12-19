@@ -8,7 +8,7 @@ const CFG = window.IWS_CONFIG || {};
 const CAT = (typeof IWS !== 'undefined') ? IWS : (window.IWS || {});
 const SUPABASE_URL = CFG.supabaseUrl || '';
 const SUPABASE_KEY = CFG.supabaseAnonKey || '';
-const ADMIN_EMAIL = CFG.adminEmail || 'admin@warstitch.com';
+const ADMIN_EMAIL = CFG.adminEmail || 'husnulalfarizi1@gmail.com';
 
 const CART_KEY = 'iws_cart_v1';
 const LOCAL_ORDERS_KEY = 'iws_orders_v1';

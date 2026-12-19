@@ -2,7 +2,7 @@
 const IWS = {
   whatsapp: '6289606943542', // Nomor WhatsApp toko
   instagram: 'https://instagram.com/ibuw_stitch',
-  email: 'hello@ibuw_stitch.com',
+  email: 'husnulalfarizi1@gmail.com',
   address: 'Jl. Baru Sepakat Dusun, Rokan Hilir / Riau',
   hours: 'Senin – Sabtu, 09.00 – 18.00 WIB',
 

@@ -43,19 +43,19 @@ tetap dipertahankan.
 
 1. Buat proyek di [Supabase](https://supabase.com).
 2. Buka **SQL Editor**, jalankan seluruh isi `supabase/schema.sql` sekali saja.
-3. Buka **Authentication → Users**, tambahkan user `admin@warstitch.com` dan passwordnya.
+3. Buka **Authentication → Users**, tambahkan user `husnulalfarizi1@gmail.com` dan passwordnya.
 4. Di **SQL Editor**, jalankan:
    ```sql
    update public.profiles
    set role = 'admin', full_name = 'Admin WarSTITCH'
-   where email = 'admin@warstitch.com';
+   where email = 'husnulalfarizi1@gmail.com';
    ```
 5. Isi `js/config.js`:
    ```js
    window.IWS_CONFIG = {
      supabaseUrl: 'https://XXXX.supabase.co',
      supabaseAnonKey: 'eyJ...',
-     adminEmail: 'admin@warstitch.com',
+     adminEmail: 'husnulalfarizi1@gmail.com',
      whatsappNumber: '62xxxxxxxxxxx'
    };
    ```

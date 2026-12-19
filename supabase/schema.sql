@@ -1,7 +1,7 @@
 ﻿-- ============================================================
 -- WarSTITCH / Toko Ibu War - Supabase schema
 -- Backend: Postgres (Supabase)
--- Role: customer, admin (default admin email: admin@warstitch.com)
+-- Role: customer, admin (default admin email: husnulalfarizi1@gmail.com)
 -- Catatan: Frontend memakai Supabase JS v2 + anon key.
 --          JANGAN pernah pakai service_role key di frontend.
 -- ============================================================
@@ -464,7 +464,7 @@ grant execute on function public.is_admin() to anon, authenticated;
 -- 7) Auto-insert profile saat user baru daftar (auth.users trigger)
 -- ============================================================
 -- Setiap user baru otomatis mendapat row di public.profiles dengan role 'customer'.
--- Email admin default: admin@warstitch.com (lihat seed/comment di bawah).
+-- Email admin default: husnulalfarizi1@gmail.com (lihat seed/comment di bawah).
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -1177,7 +1177,7 @@ insert into public.settings (key, value, description) values
   ('store_tagline', 'Jahit rapi, nyaman dipakai', 'Tagline toko'),
   ('whatsapp_number', '6280000000000', 'Nomor WhatsApp admin (format internasional, tanpa +)'),
   ('store_address', 'Alamat toko belum diisi', 'Alamat toko'),
-  ('store_email', 'admin@warstitch.com', 'Email toko/admin'),
+  ('store_email', 'husnulalfarizi1@gmail.com', 'Email toko/admin'),
   ('store_hours', 'Senin-Sabtu 08.00-17.00', 'Jam operasional'),
   ('bank_name', 'BCA', 'Nama bank untuk transfer'),
   ('bank_account_name', 'WarSTITCH', 'Nama pemilik rekening'),
@@ -1208,7 +1208,7 @@ on conflict (slug) do update set
 -- 12) CATATAN PENTING UNTUK PEMILIK (jalankan manual di Supabase)
 -- ============================================================
 -- A. Buat user admin lewat Supabase Auth Dashboard:
---    - Email: admin@warstitch.com
+--    - Email: husnulalfarizi1@gmail.com
 --    - Password: (tentukan sendiri)
 --    - Confirm email
 --
@@ -1217,14 +1217,14 @@ on conflict (slug) do update set
 --
 --    update public.profiles
 --    set role = 'admin', full_name = 'Admin WarSTITCH'
---    where email = 'admin@warstitch.com';
+--    where email = 'husnulalfarizi1@gmail.com';
 --
 --    Jika profile belum ada (mis. trigger belum aktif saat user dibuat), jalankan:
 --
 --    insert into public.profiles (id, email, full_name, role)
 --    select id, email, 'Admin WarSTITCH', 'admin'
 --    from auth.users
---    where email = 'admin@warstitch.com'
+--    where email = 'husnulalfarizi1@gmail.com'
 --    on conflict (id) do update set role = 'admin', full_name = excluded.full_name;
 --
 -- C. Frontend hanya boleh memakai:

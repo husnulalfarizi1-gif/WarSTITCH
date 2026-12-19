@@ -4,6 +4,6 @@
 window.IWS_CONFIG = {
   supabaseUrl: 'https://YOUR_PROJECT.supabase.co', // contoh: https://abcdefghijkl.supabase.co
   supabaseAnonKey: 'YOUR_ANON_KEY',                // anon/public key dari Supabase → Project Settings → API
-  adminEmail: 'admin@warstitch.com',               // email admin utama
+  adminEmail: 'husnulalfarizi1@gmail.com',         // email admin utama
   whatsappNumber: '6289606943542'                  // nomor WhatsApp toko (format 62...)
 };
