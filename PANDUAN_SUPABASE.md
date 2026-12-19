@@ -193,6 +193,7 @@ tersebut.
 | Tetap memakai keranjang localStorage | URL/key masih placeholder atau salah ketik | Cek `js/config.js`, lalu hard refresh (`Ctrl+F5`) |
 | Login gagal / "Invalid login credentials" | User belum dibuat atau email belum terkonfirmasi | Cek **Authentication → Users**, aktifkan **Auto Confirm** |
 | Error `row-level security policy` saat menyimpan | Schema belum dijalankan | Ulangi Langkah 3 |
+| `permission denied for table ...` / `42501` | Hak GRANT belum ada di proyek | Jalankan ulang `supabase/schema.sql` (bagian **9b) GRANT**) |
 | Admin website kosong / "akses ditolak" | Role belum `admin` atau email bukan `husnulalfarizi1@gmail.com` | Ulangi Langkah 4–5 dan jalankan ulang `supabase/schema.sql` |
 | Nomor WhatsApp tidak berubah | `settings.whatsapp_number` meng-override config | Edit baris `whatsapp_number` di Table Editor |
 | Tombol WA mengarah ke nomor lama | Browser cache | Hard refresh / buka tab baru |

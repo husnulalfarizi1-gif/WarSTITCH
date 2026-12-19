@@ -1013,6 +1013,28 @@ to authenticated
 using (public.is_admin());
 
 -- ============================================================
+-- 9b) GRANT — hak akses dasar untuk peran anon/authenticated
+-- ============================================================
+-- RLS menentukan BARIS mana yang boleh diakses; GRANT membuka hak di
+-- level tabel. Tanpa ini request dari browser gagal dengan
+-- "permission denied for table ..." walaupun RLS sudah benar.
+grant usage on schema public to anon, authenticated;
+
+grant select on public.settings, public.categories, public.products,
+  public.galleries, public.reviews to anon, authenticated;
+
+grant select, insert, update, delete on
+  public.settings, public.categories, public.products, public.galleries,
+  public.reviews, public.carts, public.cart_items, public.orders,
+  public.order_items, public.custom_orders, public.payments,
+  public.order_status_history, public.profiles to authenticated;
+
+grant usage on sequence public.order_number_seq to authenticated;
+
+-- Jangan biarkan pelanggan mengubah role sendiri (dapat ditimpa GRANT di atas).
+revoke update (role) on public.profiles from anon, authenticated;
+
+-- ============================================================
 -- 10) STORAGE BUCKETS + POLICIES
 -- ============================================================
 -- Bucket:
