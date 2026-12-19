@@ -1625,6 +1625,11 @@ function refreshPublicGrids() {
       }
     }));
   }
+  /* Elemen hasil render ulang tidak lagi diamati IntersectionObserver dari
+     app.js, jadi harus langsung diberi kelas `visible` — kalau tidak, foto
+     tampak blank karena CSS .reveal menyembunyikannya. */
+  $$('[data-product-grid] .reveal, [data-featured-grid] .reveal, [data-gallery] .reveal')
+    .forEach(el => el.classList.add('visible'));
   augmentProductCards();
   augmentFamilyCards();
 }
