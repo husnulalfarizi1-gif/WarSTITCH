@@ -1577,13 +1577,63 @@ window.addEventListener('hashchange', () => {
 /* Inisialisasi                                                        */
 /* ------------------------------------------------------------------ */
 
-/* Katalog & galeri publik dibaca dari database sebelum app.js merender.
-   Modul dengan top-level await menunda DOMContentLoaded sampai data selesai,
-   sehingga produk/galeri yang diunggah admin langsung tampil di website. */
+/* Katalog & galeri publik dibaca dari database. Data dari Supabase digabung
+   ke IWS, lalu grid dirender ulang — top-level await tidak selalu menunda
+   DOMContentLoaded, jadi render ulang memastikan foto admin tetap tampil. */
+function refreshPublicGrids() {
+  const productCard = (p) => `
+    <article class="product-card reveal" data-id="${esc(p.id)}">
+      <div class="product-media"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">
+        ${p.badge ? `<span class="product-tag">${esc(p.badge)}</span>` : ''}</div>
+      <div class="product-body">
+        <div class="product-cat">${esc(p.category)}</div>
+        <h3 class="product-name">${esc(p.name)}</h3>
+        ${p.short ? `<p class="product-desc">${esc(p.short)}</p>` : ''}
+        <div class="product-actions"><a class="btn btn-outline btn-sm" href="produk.html#id=${esc(p.id)}">Lihat Detail</a></div>
+      </div>
+    </article>`;
+
+  $$('[data-product-grid]').forEach(grid => {
+    const filter = $('[data-filter].active')?.dataset.filter || 'all';
+    const items = (CAT.allProducts?.() || []).filter(p => p.collection === grid.dataset.productGrid);
+    grid.innerHTML = items.filter(p => filter === 'all' || p.category === filter).map(productCard).join('');
+  });
+
+  $$('[data-featured-grid]').forEach(grid => {
+    grid.innerHTML = (grid.dataset.featuredGrid || '').split(',')
+      .map(id => (CAT.allProducts?.() || []).find(p => p.id === id)).filter(Boolean)
+      .map(productCard).join('');
+  });
+
+  const galleryGrid = $('[data-gallery]');
+  if (galleryGrid) {
+    const filter = $('[data-gallery-filter].active')?.dataset.galleryFilter || 'all';
+    galleryGrid.innerHTML = (CAT.gallery || [])
+      .filter(g => filter === 'all' || g.type === filter)
+      .map(g => `
+        <figure class="gallery-item reveal" data-type="${esc(g.type)}">
+          <div class="gallery-item-media"><img src="${esc(g.image)}" alt="${esc(g.title)}" loading="lazy"></div>
+          <figcaption>${esc(g.title)}</figcaption>
+        </figure>`).join('');
+    $$('.gallery-item', galleryGrid).forEach(item => item.addEventListener('click', () => {
+      const img = $('#lightbox-img');
+      const box = $('#lightbox');
+      if (img && box) {
+        img.src = $('img', item).src;
+        box.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+    }));
+  }
+  augmentProductCards();
+  augmentFamilyCards();
+}
+
 async function bootstrapCatalog() {
   const ok = SUPABASE_URL && SUPABASE_KEY &&
     !SUPABASE_URL.includes('YOUR_PROJECT') && !SUPABASE_KEY.includes('YOUR_');
   if (!ok) return;
+  let berubah = false;
   try {
     await Promise.race([
       initSupabase(),
@@ -1615,6 +1665,7 @@ async function bootstrapCatalog() {
           };
         });
       CAT.products = [...tambahan, ...(CAT.products || [])];
+      berubah = true;
     }
 
     if (gals?.length) {
@@ -1622,7 +1673,9 @@ async function bootstrapCatalog() {
         ...gals.map(g => ({ title: g.title, image: g.image, type: g.type })),
         ...(CAT.gallery || [])
       ];
+      berubah = true;
     }
+    if (berubah) refreshPublicGrids();
   } catch (err) {
     console.warn('Katalog Supabase tidak dimuat:', err?.message || err);
   }
