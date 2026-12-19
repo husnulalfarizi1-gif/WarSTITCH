@@ -6,6 +6,7 @@
   <title>Galeri Fashion — IBU WAR STITCH</title>
   <meta name="description" content="Galeri hasil jahitan Ibu War Stitch: fashion pria, wanita, baju Melayu keluarga, proses menjahit, dan detail jahitan.">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pro.css">
 </head>
 <body data-page="gallery">
 
@@ -29,10 +30,24 @@
           <button class="filter-chip" data-gallery-filter="wanita">Fashion Wanita</button>
           <button class="filter-chip" data-gallery-filter="melayu">Keluarga Melayu</button>
           <button class="filter-chip" data-gallery-filter="seragam">Seragam & Busana</button>
+          <button class="filter-chip" data-gallery-filter="custom">Jahit Custom</button>
           <button class="filter-chip" data-gallery-filter="proses">Proses Menjahit</button>
           <button class="filter-chip" data-gallery-filter="detail">Detail Jahitan</button>
         </div>
         <div class="gallery-grid" data-gallery></div>
+      </div>
+    </section>
+
+    <section class="section section-tint">
+      <div class="container">
+        <div class="collection-intro reveal">
+          <div>
+            <span class="eyebrow">Kata Pelanggan</span>
+            <h2>Testimoni Pelanggan.</h2>
+          </div>
+          <div class="intro-aside"><p class="muted" style="font-size:13px">Ulasan berasal dari pelanggan yang telah menyelesaikan transaksi.</p></div>
+        </div>
+        <div data-reviews></div>
       </div>
     </section>
 
@@ -48,8 +63,10 @@
 
   <div id="site-footer"></div>
 
+  <script src="js/config.js"></script>
   <script src="js/data.js"></script>
   <script src="js/chrome.js"></script>
   <script src="js/app.js"></script>
+  <script type="module" src="js/app-pro.js"></script>
 </body>
 </html>

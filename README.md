@@ -1,27 +1,78 @@
-# IBU WAR STITCH
+# IBU WAR STITCH — Toko Jahit & Fashion Online
 
-Katalog fashion responsif untuk **IBU WAR STITCH**, menampilkan koleksi Fashion Pria, Fashion Wanita, Keluarga Melayu, dan Seragam & Busana.
+Website WarSTITCH yang dikembangkan dari katalog statis menjadi toko jahit dan fashion
+online dengan pemesanan, keranjang, pembayaran, pelacakan pesanan, akun pelanggan,
+dashboard admin, dan database Supabase. Desain, warna, logo, foto, serta halaman lama
+tetap dipertahankan.
 
 ## Halaman
 
+### Halaman pelanggan
 - `index.html` — Beranda
 - `pria.html` — Fashion Pria
 - `wanita.html` — Fashion Wanita
 - `melayu.html` — Keluarga Melayu
 - `seragam.html` — Seragam & Busana
-- `produk.html` — Detail produk (memakai hash `#id=...`)
-- `gallery.html` — Galeri fashion
+- `jahit-custom.html` — Jahit Custom
+- `produk.html` — Detail produk (`#id=...`)
+- `keranjang.html` — Keranjang belanja
+- `checkout.html` — Checkout + unggah bukti pembayaran
+- `login.html`, `registrasi.html` — Autentikasi
+- `dashboard.html` — Dashboard pelanggan
+- `pesanan-saya.html`, `riwayat-transaksi.html`, `alamat-saya.html`, `profil-saya.html` — Halaman turunan dashboard
+- `gallery.html` — Galeri + testimoni
 - `tentang.html` — Tentang Kami
 - `kontak.html` — Kontak
 
-## Struktur
+### Halaman admin
+- `admin.html` — Dashboard admin (hash `#dashboard`, `#produk`, `#kategori`, `#pesanan`, `#custom`, `#pelanggan`, `#pembayaran`, `#laporan`, `#galeri`, `#pengaturan`)
 
-- `css/style.css` — sistem desain dan tampilan responsif
-- `js/data.js` — data katalog, galeri, dan informasi kontak
-- `js/chrome.js` — header, footer, overlay, dan penyesuaian tampilan foto
-- `js/app.js` — rendering produk, filter, pencarian, detail, dan lightbox
-- `assets/images/` — seluruh foto katalog
+## Struktur kode
 
-Website ini bersifat **katalog/display saja**. Tidak ada keranjang, pemesanan, pembayaran, harga, atau ukuran yang ditampilkan.
+- `css/style.css` — sistem desain asli WarSTITCH
+- `css/pro.css` — komponen pemesanan, akun, keranjang, dan dashboard
+- `js/data.js` — katalog asli (sumber foto dan identitas produk)
+- `js/chrome.js` — header/footer/overlay bersama
+- `js/app.js` — katalog, filter, pencarian, galeri, detail lama
+- `js/config.js` — konfigurasi Supabase dan nomor WhatsApp (**isi oleh pemilik**)
+- `js/app-pro.js` — Supabase client, auth, keranjang, checkout, custom order, dashboard, testimoni
+- `supabase/schema.sql` — seluruh tabel, relasi, RLS, storage bucket, dan seed awal
+- `DOKUMENTASI_PROPOSAL.md` — dokumentasi proposal akademik (bagian `[DILENGKAPI: ...]` diisi pemilik)
 
-Informasi kontak (WhatsApp, Instagram, email, alamat, jam buka) dapat diperbarui melalui objek `contact` di `js/data.js`.
+## Konfigurasi yang wajib dilakukan pemilik
+
+1. Buat proyek di [Supabase](https://supabase.com).
+2. Buka **SQL Editor**, jalankan seluruh isi `supabase/schema.sql` sekali saja.
+3. Buka **Authentication → Users**, tambahkan user `admin@warstitch.com` dan passwordnya.
+4. Di **SQL Editor**, jalankan:
+   ```sql
+   update public.profiles
+   set role = 'admin', full_name = 'Admin WarSTITCH'
+   where email = 'admin@warstitch.com';
+   ```
+5. Isi `js/config.js`:
+   ```js
+   window.IWS_CONFIG = {
+     supabaseUrl: 'https://XXXX.supabase.co',
+     supabaseAnonKey: 'eyJ...',
+     adminEmail: 'admin@warstitch.com',
+     whatsappNumber: '62xxxxxxxxxxx'
+   };
+   ```
+   Gunakan **anon/public key**, jangan service_role key.
+6. Di Supabase **Table Editor → settings**, isi nomor WhatsApp, alamat, jam buka, serta detail pembayaran yang sebenarnya. Nilai `whatsapp_number` akan mengganti nomor WA di seluruh situs.
+7. Upload foto produk/galeri ke bucket `product-images` / `gallery-images`, atau tetap pakai path `assets/images/` yang sudah ada.
+8. Deploy ke GitHub Pages seperti biasa. Frontend tetap statis; Supabase bertindak sebagai backend.
+
+## Catatan keamanan
+
+- Password dikelola Supabase Auth; tidak disimpan sebagai teks biasa di frontend.
+- Row Level Security aktif: pelanggan hanya melihat data miliknya, admin memiliki akses penuh.
+- Bukti pembayaran dan referensi desain disimpan di bucket privat; admin melihatnya lewat tautan bertanda tangan.
+- Status pembayaran tidak otomatis "lunas" sebelum admin memverifikasi.
+
+## Status fitur
+
+Semua fitur yang diminta sudah terpasang dan terhubung dengan Supabase: katalog + harga/ukuran/warna/stok, detail produk, jahit custom, keranjang, checkout, auth, dashboard pelanggan, dashboard admin, pembayaran + verifikasi, pelacakan status, WhatsApp, galeri/testimoni, dan dokumentasi proposal.
+
+Bagian yang masih bergantung pada data nyata pemilik: kredensial Supabase, nomor WhatsApp toko, akun admin, pengaturan toko/rekening, serta isian `[DILENGKAPI: ...]` pada dokumen proposal.

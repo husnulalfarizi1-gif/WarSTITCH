@@ -8,6 +8,8 @@
     ['wanita', 'Fashion Wanita', 'wanita.html'],
     ['melayu', 'Keluarga Melayu', 'melayu.html'],
     ['seragam', 'Seragam', 'seragam.html'],
+    ['custom', 'Jahit Custom', 'jahit-custom.html'],
+    ['gallery', 'Galeri', 'gallery.html'],
     ['tentang', 'Tentang Kami', 'tentang.html'],
     ['kontak', 'Kontak', 'kontak.html']
   ];
@@ -29,7 +31,7 @@
     </div>
     <nav class="mobile-menu" aria-label="Menu seluler">
       ${nav.map(([key, label, href]) => `<a href="${href}" data-nav="${key}">${label}</a>`).join('')}
-      <a href="gallery.html">Galeri Fashion</a>
+      <a href="keranjang.html">Keranjang Belanja</a>
     </nav>
   </header>`;
 
@@ -49,7 +51,8 @@
           <h4>Navigasi</h4>
           <ul>
             ${nav.map(([, label, href]) => `<li><a href="${href}">${label}</a></li>`).join('')}
-            <li><a href="gallery.html">Galeri Fashion</a></li>
+            <li><a href="keranjang.html">Keranjang Belanja</a></li>
+            <li><a href="dashboard.html">Akun Saya</a></li>
           </ul>
         </div>
         <div class="footer-col">
